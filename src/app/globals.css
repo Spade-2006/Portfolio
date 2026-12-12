@@ -1,0 +1,527 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* -------------------------------------------------------------------------
+     * Colour Palette - Light Theme (Warm Autumn Editorial)
+     * ----------------------------------------------------------------------- */
+    --background: #FFF4E6;          /* Warm Autumn Cream */
+    --foreground: #3B2314;          /* Deep Espresso Bark */
+
+    --surface: #FFFAF2;             /* Soft Ivory Card Surface */
+    --surface-subtle: #F7E8D4;      /* Recessed Parchment Tag / Pill Surface */
+    --surface-hover: #F2DEC4;       /* Warm Hover Elevation */
+    --card: #FFFAF2;                /* Elevated Autumn Card */
+    --card-foreground: #3B2314;
+
+    --primary: #C2410C;             /* Burnt Terracotta Primary */
+    --primary-hover: #9A3412;       /* Deep Autumn Ember Hover */
+    --primary-foreground: #FFFAF2;  /* Warm Ivory on Burnt Orange */
+    --primary-subtle: rgba(194, 65, 12, 0.11);
+    --cursor-rgb: 194, 65, 12;
+
+    --secondary: #F7E8D4;           /* Soft Warm Almond Surface */
+    --secondary-foreground: #3B2314;
+
+    --accent: #B45309;              /* Warm Amber Ochre Accent */
+    --accent-hover: #92400E;        /* Deep Chestnut Amber Hover */
+    --accent-foreground: #FFFAF2;   /* Warm Ivory on Amber */
+    --accent-subtle: rgba(180, 83, 9, 0.13);
+
+    --accent-secondary: #C2410C;    /* Alternating Burnt Orange Accent */
+    --accent-secondary-hover: #9A3412;
+    --accent-secondary-subtle: rgba(194, 65, 12, 0.12);
+
+    --muted: #F5E6D3;
+    --muted-foreground: #7A6150;    /* Warm Chestnut Muted Text */
+
+    --border: #EAD7C0;              /* Warm Almond Border */
+    --border-hover: #D2B492;        /* Toasted Oak Hover Border */
+
+    /* -------------------------------------------------------------------------
+     * Intro Theme — Sakura Morning (Light)
+     * ----------------------------------------------------------------------- */
+    --intro-bg: #FDF6F4;
+    --intro-surface: #FFFBFA;
+    --intro-primary: #C2416A;
+    --intro-accent: #2B3A67;
+    --intro-highlight: #B8963E;
+    --intro-text: #2A2330;
+    --intro-muted: #7A6B73;
+    --intro-border: #F0D9DD;
+    --intro-petal: #F8C8D4;
+    --intro-ambient-wash: linear-gradient(150deg, rgba(248, 200, 212, 0.14) 0%, transparent 52%, rgba(43, 58, 103, 0.04) 100%);
+    --intro-edge-shade: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(42, 35, 48, 0.055) 100%);
+
+    /* -------------------------------------------------------------------------
+     * Typography Tokens (Responsive Fluid Hierarchy)
+     * ----------------------------------------------------------------------- */
+    --font-size-display-2xl: clamp(2.5rem, 6vw, 4.5rem);
+    --font-size-display-xl: clamp(2rem, 4.5vw, 3.5rem);
+    --font-size-h1: clamp(1.75rem, 3.5vw, 2.75rem);
+    --font-size-h2: clamp(1.5rem, 2.5vw, 2rem);
+    --font-size-h3: clamp(1.25rem, 2vw, 1.5rem);
+    --font-size-h4: clamp(1.125rem, 1.5vw, 1.25rem);
+    --font-size-h5: 1.0625rem;
+    --font-size-h6: 0.9375rem;
+
+    --font-size-body-lg: 1.125rem;
+    --font-size-body: 1rem;
+    --font-size-body-sm: 0.875rem;
+    --font-size-caption: 0.75rem;
+    --font-size-label: 0.8125rem;
+
+    --line-height-display: 1.08;
+    --line-height-tight: 1.2;
+    --line-height-snug: 1.35;
+    --line-height-normal: 1.55;
+    --line-height-relaxed: 1.7;
+
+    --letter-spacing-tighter: -0.035em;
+    --letter-spacing-tight: -0.02em;
+    --letter-spacing-normal: 0em;
+    --letter-spacing-wide: 0.025em;
+    --letter-spacing-wider: 0.06em;
+    --letter-spacing-widest: 0.1em;
+
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    /* -------------------------------------------------------------------------
+     * Layout & Spacing Scale
+     * ----------------------------------------------------------------------- */
+    --max-content-width: 1200px;
+    --max-content-width-narrow: 840px;
+    --max-content-width-wide: 1400px;
+
+    --container-padding-x: clamp(1.25rem, 4vw, 3rem);
+    --section-spacing-y: clamp(4.5rem, 8vw, 8rem);
+    --section-gap: clamp(2rem, 4vw, 4rem);
+
+    /* -------------------------------------------------------------------------
+     * Surfaces, Radii, Shadows & Motion
+     * ----------------------------------------------------------------------- */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+    --radius-full: 9999px;
+
+    --shadow-subtle: 0 1px 3px 0 rgba(59, 35, 20, 0.05);
+    --shadow-card: 0 6px 24px -4px rgba(59, 35, 20, 0.07), 0 2px 8px -2px rgba(59, 35, 20, 0.04);
+    --shadow-elevated: 0 14px 36px -6px rgba(59, 35, 20, 0.11), 0 4px 14px -2px rgba(59, 35, 20, 0.05);
+
+    --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    --transition-base: 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    --transition-smooth: 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Dark Theme (Deep Fireside Espresso, Ember Orange & Harvest Gold)
+   * ------------------------------------------------------------------------- */
+  .dark, [data-theme="dark"] {
+    --background: #1C1410;          /* Deep Espresso Hearth */
+    --foreground: #F5E6D3;          /* Warm Cream Parchment */
+
+    --surface: #2A1E17;             /* Rich Roasted Walnut Card Surface */
+    --surface-subtle: #221812;      /* Recessed Bark Tag Surface */
+    --surface-hover: #36271E;       /* Elevated Walnut Hover */
+    --card: #2A1E17;                /* Layered Autumn Card */
+    --card-foreground: #F5E6D3;
+
+    --primary: #E8742A;             /* Glowing Autumn Ember Primary */
+    --primary-hover: #F28B46;       /* Radiant Persimmon Hover */
+    --primary-foreground: #1C1410;  /* Deep Espresso Text on Ember */
+    --primary-subtle: rgba(232, 116, 42, 0.16);
+    --cursor-rgb: 232, 116, 42;
+
+    --secondary: #2A1E17;
+    --secondary-foreground: #F5E6D3;
+
+    --accent: #F2B544;              /* Harvest Gold Accent */
+    --accent-hover: #F7C76B;        /* Luminous Honey Gold Hover */
+    --accent-foreground: #1C1410;   /* Deep Espresso Text on Gold */
+    --accent-subtle: rgba(242, 181, 68, 0.16);
+
+    --accent-secondary: #E8742A;    /* Alternating Ember Orange Accent */
+    --accent-secondary-hover: #F28B46;
+    --accent-secondary-subtle: rgba(232, 116, 42, 0.18);
+
+    --muted: #2A1E17;
+    --muted-foreground: #A89080;    /* Warm Sandstone Muted Text */
+
+    --border: #3D2C22;              /* Warm Cedar Border */
+    --border-hover: #584032;        /* Burnished Oak Hover Border */
+
+    --shadow-subtle: 0 1px 3px 0 rgba(10, 6, 4, 0.45);
+    --shadow-card: 0 8px 28px -4px rgba(10, 6, 4, 0.55);
+    --shadow-elevated: 0 18px 44px -6px rgba(8, 5, 3, 0.72);
+
+    /* -------------------------------------------------------------------------
+     * Intro Theme — Yozakura (Dark)
+     * ----------------------------------------------------------------------- */
+    --intro-bg: #14121F;
+    --intro-surface: #1E1B2E;
+    --intro-primary: #F4A7B9;
+    --intro-accent: #E4572E;
+    --intro-highlight: #D9B65C;
+    --intro-text: #F3EAEE;
+    --intro-muted: #A196A8;
+    --intro-border: #2E2A44;
+    --intro-petal: #F4A7B9;
+    --intro-ambient-wash: linear-gradient(155deg, rgba(46, 42, 68, 0.28) 0%, transparent 54%, rgba(244, 167, 185, 0.05) 100%);
+    --intro-edge-shade: radial-gradient(ellipse at 50% 48%, transparent 48%, rgba(10, 9, 18, 0.42) 100%);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-accent-secondary-hover: var(--accent-secondary-hover);
+  --color-accent-secondary-subtle: var(--accent-secondary-subtle);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-hover: var(--border-hover);
+
+  --font-sans: var(--font-sans-jakarta);
+  --font-serif: var(--font-serif-editorial);
+  --font-display: var(--font-display-syne);
+  --font-cursive: var(--font-cursive-script);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* -----------------------------------------------------------------------------
+ * Global Resets & Baseline Defaults
+ * --------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: var(--line-height-normal);
+  transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), color 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth cross-dissolve fallback across all surfaces when View Transitions are unavailable */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition-property: background-color, color, border-color !important;
+    transition-duration: 360ms !important;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root) {
+    z-index: 1;
+  }
+
+  ::view-transition-new(root) {
+    z-index: 2;
+  }
+}
+
+.font-cursive {
+  font-family: var(--font-cursive-script), var(--font-serif-editorial), cursive;
+}
+
+.font-display {
+  font-family: var(--font-display-syne), var(--font-sans-jakarta), sans-serif;
+}
+
+.font-jp-display {
+  font-family: var(--font-jp-display), var(--font-serif-editorial), Georgia, serif;
+}
+
+.font-jp-sans {
+  font-family: var(--font-jp-sans), var(--font-sans-jakarta), sans-serif;
+}
+
+/* -----------------------------------------------------------------------------
+ * Editorial Semantic Typography Utility Classes
+ * --------------------------------------------------------------------------- */
+.text-display-2xl {
+  font-size: var(--font-size-display-2xl);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--letter-spacing-tighter);
+  font-weight: var(--font-weight-bold);
+}
+
+.text-display-xl {
+  font-size: var(--font-size-display-xl);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--letter-spacing-tight);
+  font-weight: var(--font-weight-bold);
+}
+
+.text-h1 {
+  font-size: var(--font-size-h1);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-tight);
+  font-weight: var(--font-weight-bold);
+}
+
+.text-h2 {
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-tight);
+  font-weight: var(--font-weight-semibold);
+}
+
+.text-h3 {
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-tight);
+  font-weight: var(--font-weight-semibold);
+}
+
+.text-h4 {
+  font-size: var(--font-size-h4);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-normal);
+  font-weight: var(--font-weight-semibold);
+}
+
+.text-h5 {
+  font-size: var(--font-size-h5);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-normal);
+  font-weight: var(--font-weight-medium);
+}
+
+.text-h6 {
+  font-size: var(--font-size-h6);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-normal);
+  font-weight: var(--font-weight-medium);
+}
+
+.text-body-lg {
+  font-size: var(--font-size-body-lg);
+  line-height: var(--line-height-relaxed);
+  letter-spacing: var(--letter-spacing-normal);
+  font-weight: var(--font-weight-regular);
+}
+
+.text-body {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-normal);
+  font-weight: var(--font-weight-regular);
+}
+
+.text-body-sm {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-normal);
+  letter-spacing: var(--letter-spacing-normal);
+  font-weight: var(--font-weight-regular);
+}
+
+.text-caption {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-wide);
+  font-weight: var(--font-weight-regular);
+  color: var(--muted-foreground);
+}
+
+.text-label {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-wider);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+}
+
+.text-nav {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-snug);
+  letter-spacing: var(--letter-spacing-wide);
+  font-weight: var(--font-weight-medium);
+}
+
+.text-btn {
+  font-size: var(--font-size-body-sm);
+  line-height: 1;
+  letter-spacing: var(--letter-spacing-wide);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Custom Text Selection */
+::selection {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* -----------------------------------------------------------------------------
+ * Cinematic Intro Deterministic Initial State (Zero FOUC / Initial Flash)
+ * Ensures characters, subtitle, and geometric slabs remain hidden prior to GSAP.
+ * In reduced-motion mode, all elements immediately render visible.
+ * --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .intro-stage-element,
+  .intro-leaf-vessel,
+  .intro-tagline {
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-stage-element,
+  .intro-leaf-vessel,
+  .intro-tagline {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .intro-ink-svg-path {
+    stroke-dashoffset: 0 !important;
+  }
+  .intro-pen-group {
+    display: none !important;
+  }
+}
+
+/* Interactive Typography Underline Drawing */
+.editorial-hover-underline {
+  position: relative;
+  display: inline;
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-size: 0% 1px;
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  transition: background-size 0.42s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease;
+}
+
+.editorial-hover-underline:hover,
+.group:hover .editorial-hover-underline {
+  background-size: 100% 1px;
+}
+
+/* Accessible Focus States */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Custom Desktop Cursor Isolation (Touch & Reduced Motion Remain Native) */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html.has-custom-cursor,
+  html.has-custom-cursor body,
+  html.has-custom-cursor a,
+  html.has-custom-cursor button,
+  html.has-custom-cursor [role="button"],
+  html.has-custom-cursor [role="tab"] {
+    cursor: none !important;
+  }
+
+  html.has-custom-cursor input:not([type="button"]):not([type="submit"]),
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor select,
+  html.has-custom-cursor [contenteditable="true"] {
+    cursor: text !important;
+  }
+}
+
+/* Pointer-Tracked Interactive Card Specular Sheen */
+.interactive-surface {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --pointer-active: 0;
+}
+
+.interactive-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--pointer-active);
+  background: radial-gradient(
+    360px circle at var(--pointer-x) var(--pointer-y),
+    rgba(var(--cursor-rgb), 0.085),
+    transparent 70%
+  );
+  transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Unified Tactile Press Compression for Non-Magnetic Controls */
+[data-interactive-press="true"] {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms ease, border-color 220ms ease, color 220ms ease;
+}
+
+[data-interactive-press="true"]:active {
+  transform: scale(0.968);
+}
+
+/* Reduced Motion Preference Support */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
