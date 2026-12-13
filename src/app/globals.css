@@ -3536,3 +3536,9 @@ html.lite .lantern:nth-child(2n) {
     display: none;
   }
 }
+@media (max-width: 760px) {
+  /* the hint rides the top edge of the portrait, wherever that ends up */
+  .hero-hint {
+    top: calc(var(--photo-top, 46vh) + 14px);
+  }
+}

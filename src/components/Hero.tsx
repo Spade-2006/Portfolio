@@ -250,10 +250,17 @@ export default function Hero() {
       camera.updateProjectionMatrix();
       const narrow = vw < 760;
       S = narrow ? Math.min(vw * 1.15, vh * 0.68) : Math.min(vh * 0.94, vw * 0.52);
+      // Short, narrow screens: shrink the portrait so it starts below the quick facts.
+      const foot = factsRef.current;
+      if (narrow && foot) {
+        const footBottom = foot.offsetTop + foot.offsetHeight + 12;
+        S = Math.max(vh * 0.42, Math.min(S, vh - footBottom));
+      }
       px = narrow ? 0 : vw * 0.17;
       py = -vh / 2 + S / 2;
       // Left edge of the portrait, so the text column can stay clear of the face.
       sticky.style.setProperty("--photo-left", `${Math.round(vw / 2 + px - S / 2)}px`);
+      sticky.style.setProperty("--photo-top", `${Math.round(vh - S)}px`);
       photo.scale.set(S, S, 1);
       photo.position.set(px, py, 0);
       if (points && cellUv) {
