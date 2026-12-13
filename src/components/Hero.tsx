@@ -4,6 +4,11 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { site } from "@/data/content";
 import { sectionProgress, smoothstep, isWebGLAvailable } from "@/lib/util";
+import { isLite, onIntroDone } from "@/lib/intro";
+import Letters from "@/components/Letters";
+
+/** What a recruiter should see in the first five seconds. */
+const quickFacts = ["Backend & systems", "C++ · TypeScript", "800+ LeetCode", "CGPA 9.16", "Open to internships"];
 
 /* Shared GLSL: the photo and the particles must agree on exactly when each
    cell of the portrait starts to blow away, so both use this function. */
@@ -28,6 +33,7 @@ const photoFrag = /* glsl */ `
   uniform float uProgress;
   uniform float uGrid;
   uniform float uDpr;
+  uniform vec2 uTexel;
   varying vec2 vUv;
   ${DISSOLVE_GLSL}
 
@@ -36,6 +42,11 @@ const photoFrag = /* glsl */ `
     float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+
+  float L(vec2 uv) {
+    vec4 t = texture2D(uTex, uv);
+    return dot(t.rgb, vec3(0.299, 0.587, 0.114)) * t.a;
   }
 
   void main() {
@@ -50,17 +61,43 @@ const photoFrag = /* glsl */ `
     // Daylight: the photo, slightly warmed and desaturated so it sits on washi paper.
     vec3 base = mix(c.rgb, vec3(luma), 0.25) * vec3(1.02, 0.99, 0.95);
 
-    // Night print: vermilion screen-print with ink halftone dots.
-    float a = 0.785398;
-    mat2 rot = mat2(cos(a), -sin(a), sin(a), cos(a));
-    vec2 p = rot * gl_FragCoord.xy / (6.5 * uDpr);
-    float d = length(fract(p) - 0.5);
-    float dark = pow(1.0 - smoothstep(0.08, 0.85, luma), 0.9);
-    float rad = sqrt(dark) * 0.68;
-    float dotm = smoothstep(rad + 0.06, rad - 0.06, d);
+    // Underneath: an android scan of the same face.
     vec3 shu = vec3(0.831, 0.275, 0.165);
     vec3 ink = vec3(0.07, 0.06, 0.055);
-    vec3 night = mix(shu, ink, dotm);
+    vec3 cyan = vec3(0.35, 0.95, 1.0);
+
+    // Sobel edges on a slightly glitched lookup trace the face as a wireframe.
+    float row = floor(vUv.y * 90.0);
+    float glitch = step(0.965, hash(vec2(row, floor(uTime * 7.0)))) * (hash(vec2(row, 3.0)) - 0.5) * 0.04;
+    vec2 q = vUv + vec2(glitch, 0.0);
+    vec2 e = uTexel * 1.6;
+    float tl = L(q + vec2(-e.x, e.y)), tc = L(q + vec2(0.0, e.y)), tr = L(q + e);
+    float ml = L(q - vec2(e.x, 0.0)), mr = L(q + vec2(e.x, 0.0));
+    float bl = L(q - e), bc = L(q - vec2(0.0, e.y)), br = L(q + vec2(e.x, -e.y));
+    float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+    float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
+    float edge = smoothstep(0.12, 0.55, length(vec2(gx, gy)));
+
+    // Chromatic split: the red channel's edges sit a little to the side.
+    float ex = L(q + vec2(uTexel.x * 3.0, 0.0)) - L(q - vec2(uTexel.x * 3.0, 0.0));
+    float split = smoothstep(0.08, 0.4, abs(ex));
+
+    // Circuit grid, a sweeping scanline and fine CRT lines.
+    vec2 g = fract(vUv * 34.0);
+    float grid = (1.0 - smoothstep(0.0, 0.045, min(g.x, g.y))) * 0.35;
+    float node = step(0.93, hash(floor(vUv * 34.0))) * (1.0 - smoothstep(0.05, 0.16, length(g - 0.5)));
+    float sweep = fract(uTime * 0.28);
+    float scan = exp(-abs(vUv.y - (1.0 - sweep)) * 60.0);
+    float crt = 0.82 + 0.18 * sin(gl_FragCoord.y / uDpr * 2.2);
+
+    // Dark tissue reads as dim metal plating; the edges glow.
+    float plate = smoothstep(0.15, 0.9, luma) * 0.22;
+    vec3 night = ink + vec3(0.06, 0.09, 0.11) * plate * 4.0;
+    night += shu * (grid + node * 0.9) * 0.55;
+    night += cyan * edge * 1.15;
+    night += shu * split * 0.6;
+    night += cyan * scan * (0.25 + edge * 1.5);
+    night *= crt;
 
     // Liquid edge: wobble the mask lookup and threshold with moving noise.
     float t = uTime * 0.6;
@@ -71,7 +108,8 @@ const photoFrag = /* glsl */ `
     float rim = smoothstep(0.30, 0.40, m) * (1.0 - k);
 
     vec3 col = mix(base, night, k);
-    col = mix(col, ink, rim * 0.85);
+    col = mix(col, ink, rim * 0.6);
+    col += cyan * rim * 0.75; // a bright scan edge where the two layers meet
     gl_FragColor = vec4(col, c.a);
   }
 `;
@@ -136,6 +174,7 @@ export default function Hero() {
   const fallbackRef = useRef<HTMLImageElement>(null);
   const inkRef = useRef<HTMLDivElement>(null);
   const outroRef = useRef<HTMLDivElement>(null);
+  const factsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current!;
@@ -147,7 +186,7 @@ export default function Hero() {
     }
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, isLite() ? 1.25 : 2);
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: false });
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
@@ -165,7 +204,7 @@ export default function Hero() {
     const maskTex = new THREE.CanvasTexture(maskCanvas);
 
     const isMobile = window.innerWidth < 760;
-    const GRID = isMobile ? 150 : 210;
+    const GRID = isLite() ? 120 : isMobile ? 150 : 210;
 
     const photoMat = new THREE.ShaderMaterial({
       vertexShader: photoVert,
@@ -179,6 +218,7 @@ export default function Hero() {
         uProgress: { value: 0 },
         uGrid: { value: GRID },
         uDpr: { value: dpr },
+        uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
       },
     });
     const photo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), photoMat);
@@ -212,6 +252,8 @@ export default function Hero() {
       S = narrow ? Math.min(vw * 1.15, vh * 0.68) : Math.min(vh * 0.94, vw * 0.52);
       px = narrow ? 0 : vw * 0.17;
       py = -vh / 2 + S / 2;
+      // Left edge of the portrait, so the text column can stay clear of the face.
+      sticky.style.setProperty("--photo-left", `${Math.round(vw / 2 + px - S / 2)}px`);
       photo.scale.set(S, S, 1);
       photo.position.set(px, py, 0);
       if (points && cellUv) {
@@ -231,6 +273,7 @@ export default function Hero() {
       const tex = new THREE.Texture(img);
       tex.needsUpdate = true;
       photoMat.uniforms.uTex.value = tex;
+      photoMat.uniforms.uTexel.value.set(1 / img.naturalWidth, 1 / img.naturalHeight);
 
       // Sample one particle per grid cell of the portrait.
       const c = document.createElement("canvas");
@@ -292,7 +335,9 @@ export default function Hero() {
     };
 
     // A short intro sweep so people discover the effect.
-    const introStart = performance.now() + 900;
+    // Waits for the opening doors, then sweeps.
+    let introStart = Infinity;
+    const offIntro = onIntroDone(() => (introStart = performance.now() + 1100));
     const introPath = (t: number): [number, number] => [
       MASK * (0.2 + 0.6 * t),
       MASK * (0.42 + Math.sin(t * Math.PI * 2) * 0.12),
@@ -355,6 +400,11 @@ export default function Hero() {
         typeRef.current.style.opacity = String(1 - smoothstep(0.05, 0.4, p));
         typeRef.current.style.transform = `translate3d(0, ${-p * 80}px, 0)`;
       }
+      if (factsRef.current) {
+        const o = 1 - smoothstep(0.05, 0.3, p);
+        factsRef.current.style.opacity = String(o);
+        factsRef.current.style.pointerEvents = o > 0.3 ? "auto" : "none";
+      }
       renderer.render(scene, camera);
     };
     tick();
@@ -362,6 +412,7 @@ export default function Hero() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      offIntro();
       io.disconnect();
       sticky.removeEventListener("pointermove", onMove);
       renderer.dispose();
@@ -378,16 +429,29 @@ export default function Hero() {
           <p className="hero-kicker mono">
             <span className="dot" /> Backend &amp; systems · CSE @ LPU
           </p>
-          <h1 className="hero-name">
-            <span className="line l1">Satyansh</span>
-            <span className="line l2">Acharya</span>
+          <h1 className="hero-name" aria-label="Satyansh Acharya">
+            <span className="line l1"><span className="split-letters"><Letters text="Satyansh" /></span></span>
+            <span className="line l2"><span className="split-letters"><Letters text="Acharya" from={8} /></span></span>
           </h1>
-          <p className="hero-role">
-            I build backend systems and the data structures underneath them — and sometimes things that move.
-          </p>
           <p className="hero-vertical" lang="ja" aria-hidden="true">
             {site.katakana}
           </p>
+        </div>
+        {/* Left column, above the portrait canvas so the résumé link is clickable. */}
+        <div ref={factsRef} className="hero-foot">
+          <p className="hero-role">
+            I build backend systems and the data structures underneath them — and sometimes things that move.
+          </p>
+          <ul className="hero-facts mono" aria-label="Quick facts">
+            {quickFacts.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+            <li>
+              <a href={site.resume} download data-cursor="PDF">
+                Résumé ↓
+              </a>
+            </li>
+          </ul>
         </div>
         <div ref={inkRef} className="hero-ink" aria-hidden="true" />
         <div ref={outroRef} className="hero-outro" aria-hidden="true">
@@ -395,10 +459,10 @@ export default function Hero() {
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img ref={fallbackRef} className="hero-fallback" src="/portrait.webp" alt="Portrait of Satyansh Acharya" hidden />
-        <canvas ref={canvasRef} className="hero-canvas" aria-label="Portrait of Satyansh Acharya. Move your cursor over it to reveal a print version." role="img" />
+        <canvas ref={canvasRef} className="hero-canvas" aria-label="Portrait of Satyansh Acharya. Move your cursor over it to scan the android underneath." role="img" />
         <div ref={hintRef} className="hero-hint mono">
-          <span className="on-mouse">move your cursor over me</span>
-          <span className="on-touch">drag a finger across me</span>
+          <span className="on-mouse">hover to scan me</span>
+          <span className="on-touch">drag a finger to scan me</span>
         </div>
         <div className="hero-scroll mono">
           <span>scroll</span>

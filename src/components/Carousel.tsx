@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { projects, type Project } from "@/data/content";
 import { isWebGLAvailable } from "@/lib/util";
+import Night from "@/components/Night";
 
 const N = projects.length;
 const STEP = (Math.PI * 2) / N;
@@ -405,13 +406,14 @@ export default function Carousel() {
   const p = projects[active];
   return (
     <section ref={sectionRef} className="work" id="work" aria-label="Selected projects" data-tone="dark">
+      <Night fireflies={12} lanterns={7} />
       <header className="work-head">
-        <p className="mono kicker"><span lang="ja">作品</span> — Selected work</p>
-        <h2 className="section-title">Things I&apos;ve built.</h2>
-        <p className="work-help mono">Drag to turn · click a card</p>
+        <p className="mono kicker" data-reveal><span lang="ja">作品</span> — Selected work</p>
+        <h2 className="section-title" data-reveal="lines"><span className="line" style={{ "--d": "0.1s" } as React.CSSProperties}><span>Things I&apos;ve built.</span></span></h2>
+        <p className="work-help mono" data-reveal style={{ "--d": "0.3s" } as React.CSSProperties}>Drag to turn · click a card</p>
       </header>
 
-      <div ref={wrapRef} className="cylinder">
+      <div ref={wrapRef} className="cylinder" data-cursor="drag">
         <canvas ref={canvasRef} aria-hidden="true" />
       </div>
 
@@ -428,16 +430,23 @@ export default function Carousel() {
           <p>{p.description}</p>
           <p className="work-tags mono">{p.tags.join(" · ")}</p>
         </div>
-        <a className="btn" href={p.repo} target="_blank" rel="noopener noreferrer">
-          View code on GitHub <span aria-hidden="true">↗</span>
-        </a>
+        <div className="work-actions">
+          {p.demo && (
+            <a className="btn btn-demo" href={p.demo} target="_blank" rel="noopener noreferrer" data-magnetic>
+              Live demo <span aria-hidden="true">↗</span>
+            </a>
+          )}
+          <a className="btn" href={p.repo} target="_blank" rel="noopener noreferrer">
+            View code on GitHub <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
 
       {/* Plain list for screen readers and no-WebGL browsers. */}
       <ul className="work-list">
         {projects.map((pr) => (
           <li key={pr.id}>
-            <a href={pr.repo} target="_blank" rel="noopener noreferrer">{pr.title}</a> — {pr.tagline}
+            <a href={pr.demo ?? pr.repo} target="_blank" rel="noopener noreferrer">{pr.title}</a> — {pr.tagline}
           </li>
         ))}
       </ul>

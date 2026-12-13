@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { chapters } from "@/data/content";
 import { sectionProgress, smoothstep, clamp, isWebGLAvailable } from "@/lib/util";
+import { scramble } from "@/lib/scramble";
+import { isLite } from "@/lib/intro";
 
 const GATE_SPACING = 1.45;
 const START_Z = -3;
@@ -11,13 +13,13 @@ const START_Z = -3;
 /** The path winds gently so the corridor of gates bends out of sight. */
 const pathX = (z: number) => Math.sin(z * 0.045) * 3.2 + Math.sin(z * 0.017 + 1.3) * 2.4;
 
-/** Each chapter owns a slice of the scroll. */
-const WINDOWS: [number, number][] = [
-  [0.03, 0.25],
-  [0.28, 0.5],
-  [0.53, 0.74],
-  [0.77, 0.97],
-];
+/** Each chapter owns an equal slice of the scroll, with small gaps between. */
+const GAP = 0.03;
+const SPAN = (0.94 - GAP * (chapters.length - 1)) / chapters.length;
+const WINDOWS: [number, number][] = chapters.map((_, i) => {
+  const a = 0.03 + i * (SPAN + GAP);
+  return [a, a + SPAN];
+});
 
 function glowTexture(inner: string, outer: string) {
   const c = document.createElement("canvas");
@@ -75,6 +77,12 @@ export default function Flyover() {
         el.style.opacity = String(o);
         el.style.transform = `translate3d(0, ${(1 - o) * (p < a + fade ? 28 : -28)}px, 0)`;
         el.style.pointerEvents = o > 0.5 ? "auto" : "none";
+        // Entering a chapter replays its entrance (words, chips, cards, decode).
+        const active = o > 0.3;
+        if (active !== el.classList.contains("is-active")) {
+          el.classList.toggle("is-active", active);
+          if (active) el.querySelectorAll<HTMLElement>("[data-scramble]").forEach((t, k) => scramble(t, 600 + k * 60));
+        }
         railRefs.current[i]?.classList.toggle("is-active", p >= a && p < b + 0.03);
       });
       if (railFillRef.current) railFillRef.current.style.transform = `scaleY(${p})`;
@@ -92,7 +100,7 @@ export default function Flyover() {
 
     const isMobile = window.innerWidth < 760;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLite() ? 1 : isMobile ? 1.5 : 1.75));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -244,7 +252,7 @@ export default function Flyover() {
     scene.add(sun);
 
     // ---- Falling petals around the camera ----
-    const PETALS = isMobile ? 260 : 520;
+    const PETALS = Math.round((isMobile ? 260 : 520) * (isLite() ? 0.45 : 1));
     const petalPos = new Float32Array(PETALS * 3);
     const petalSeed = new Float32Array(PETALS);
     for (let i = 0; i < PETALS; i++) {
@@ -357,7 +365,7 @@ export default function Flyover() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="flyover" id="path" aria-label="About, skills, experience and education">
+    <section ref={sectionRef} className="flyover" id="path" aria-label="Skills, experience and education">
       <div ref={stickyRef} className="flyover-sticky" data-tone="dark">
         <canvas ref={canvasRef} className="flyover-canvas" aria-hidden="true" />
         <div className="flyover-vignette" aria-hidden="true" />
@@ -367,45 +375,95 @@ export default function Flyover() {
         </div>
 
         <div className="chapters">
-          {chapters.map((c, i) => (
-            <div key={c.label} className="chapter" ref={(el) => { chapterRefs.current[i] = el; }}>
-              <div className="chapter-head">
-                <span className="chapter-numeral" lang="ja">{c.numeral}</span>
-                <span className="chapter-label mono">{String(i + 1).padStart(2, "0")} — {c.label}</span>
-              </div>
-              <h2 className="chapter-title">{c.title}</h2>
-              {c.body && <p className="chapter-body">{c.body}</p>}
-              {c.groups && (
-                <dl className="skill-groups">
-                  {c.groups.map((g) => (
-                    <div key={g.name} className="skill-group">
-                      <dt className="mono">{g.name}</dt>
-                      <dd>
-                        {g.items.map((it) => (
-                          <span key={it} className="chip">{it}</span>
-                        ))}
-                      </dd>
+          {chapters.map((c, i) => {
+            // running index so chips cascade across groups
+            const chipStart = (gi: number) => c.groups!.slice(0, gi).reduce((a, g) => a + g.items.length, 0);
+            return (
+              <div
+                key={c.label}
+                className={`chapter${c.groups ? " has-skills" : ""}${c.entries ? " has-timeline" : ""}`}
+                data-calm
+                ref={(el) => { chapterRefs.current[i] = el; }}
+              >
+                <span className="chapter-kanji" lang="ja" aria-hidden="true">{c.kanji}</span>
+                <div className="chapter-head">
+                  <span className="chapter-numeral" lang="ja">{c.numeral}</span>
+                  {/* About is chapter 01 on its own, so these start at 02. */}
+                  <span className="chapter-label mono" data-scramble>{`${String(i + 2).padStart(2, "0")} — ${c.label}`}</span>
+                </div>
+                <h2 className="chapter-title" aria-label={c.title}>
+                  {c.title.split(" ").map((w, k) => (
+                    <Fragment key={k}>
+                      <span className="cw" aria-hidden="true" style={{ "--i": k } as React.CSSProperties}>
+                        <span>{w}</span>
+                      </span>{" "}
+                    </Fragment>
+                  ))}
+                </h2>
+                {c.body && <p className="chapter-body">{c.body}</p>}
+                {c.groups && (
+                  <dl className="skill-groups">
+                    {c.groups.map((g, gi) => (
+                      <div key={g.name} className="skill-group" style={{ "--g": gi } as React.CSSProperties}>
+                        <dt className="mono" data-scramble>{g.name}</dt>
+                        <dd>
+                          {g.items.map((it, k) => (
+                            <span key={it} className="chip" style={{ "--i": chipStart(gi) + k } as React.CSSProperties}>
+                              <span>{it}</span>
+                            </span>
+                          ))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {c.entries && (
+                  <ol className="timeline">
+                    {c.entries.map((e, ei) => (
+                      <li
+                        key={e.title}
+                        className={`entry${e.points.length ? "" : " is-compact"}`}
+                        style={{ "--e": ei } as React.CSSProperties}
+                      >
+                        <span className="entry-when mono">{e.when}</span>
+                        <span className="entry-dot" aria-hidden="true" />
+                        <div className="entry-card">
+                          {e.stamp && <span className="entry-stamp" lang="ja" aria-hidden="true">{e.stamp}</span>}
+                          <div className="entry-top">
+                            <h3 data-scramble>{e.title}</h3>
+                            {e.badge && <span className="entry-badge mono">{e.badge}</span>}
+                          </div>
+                          <p className="entry-where mono">
+                            {e.where}
+                            {e.place && <span className="entry-place"> · {e.place}</span>}
+                          </p>
+                          {e.points.length > 0 && (
+                            <ul>
+                              {e.points.map((pt, k) => (
+                                <li key={pt} style={{ "--i": k } as React.CSSProperties}>{pt}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {c.extras && (
+                  <div className="chapter-extras">
+                    <span className="mono" data-scramble>{c.extras.name}</span>
+                    <div>
+                      {c.extras.items.map((it, k) => (
+                        <span key={it} className="chip" style={{ "--i": c.entries!.length * 3 + k } as React.CSSProperties}>
+                          <span>{it}</span>
+                        </span>
+                      ))}
                     </div>
-                  ))}
-                </dl>
-              )}
-              {c.entries && (
-                <ul className="entries">
-                  {c.entries.map((e) => (
-                    <li key={e.title} className="entry">
-                      <h3>{e.title}</h3>
-                      <p className="entry-where mono">{e.where}</p>
-                      <ul>
-                        {e.points.map((pt) => (
-                          <li key={pt}>{pt}</li>
-                        ))}
-                      </ul>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <aside className="rail" aria-hidden="true">

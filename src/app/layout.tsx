@@ -5,9 +5,10 @@ import "@fontsource-variable/inter-tight";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { site } from "@/data/content";
+import { introBootScript } from "@/lib/intro";
+import InlineScript from "@/components/InlineScript";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
   title: `${site.name} — ${site.role}`,
   description: site.description,
   openGraph: {
@@ -25,7 +26,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // The boot script adds classes to <html> before hydration.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <InlineScript html={introBootScript} />
+        <noscript>
+          <style>{`.intro{display:none}`}</style>
+        </noscript>
+      </head>
       <body>{children}</body>
     </html>
   );
